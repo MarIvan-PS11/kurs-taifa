@@ -122,7 +122,8 @@ public sealed partial class Parser
             Advance();
             Consume(TokenType.LeftParen);
             Consume(TokenType.RightParen);
-            return new CallExpression("readInt", new List<Expression>(), pos);
+
+            return new CallExpression(BuiltinFunctionRegistry.ReadIntName, new List<Expression>(), pos);
         }
 
         if (token.Type == TokenType.Identifier)
@@ -146,11 +147,11 @@ public sealed partial class Parser
 
                 Consume(TokenType.RightParen);
 
-                if (BuiltinFunctionRegistry.TryGet(name, out BuiltinFunctionInfo? info) && info != null)
+                if (BuiltinFunctionRegistry.TryGet(name, out int arity))
                 {
-                    if (args.Count != info.Arity)
+                    if (args.Count != arity)
                     {
-                        throw new ParserException($"Функция '{name}': Ожидаемое количество аргументов: {info.Arity}", token);
+                        throw new ParserException($"Функция '{name}': Ожидаемое количество аргументов: {arity}", token);
                     }
                 }
 

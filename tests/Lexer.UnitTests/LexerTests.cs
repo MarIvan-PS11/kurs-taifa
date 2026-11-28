@@ -3,6 +3,9 @@ using Xunit;
 
 namespace MiniSharp.Lexer.UnitTests;
 
+using System;
+using System.Collections.Generic;
+
 /// <summary>
 /// Модульные тесты для лексического анализатора языка MiniSharp.
 /// Покрывают все лексемы, граничные случаи и негативные сценарии.

@@ -34,7 +34,7 @@ public sealed class ReturnException : Exception
     /// Инициализирует исключение с возвращаемым значением.
     /// </summary>
     public ReturnException(long value)
-        : base("Return from function")
+        : base("Возврат из функции")
     {
         Value = value;
     }

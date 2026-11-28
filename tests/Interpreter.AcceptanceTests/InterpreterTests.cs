@@ -306,7 +306,7 @@ public class InterpreterTests
     }
 
     [Fact]
-    public void UserFunctionWithoutReturn_ShouldReturnLastExpression()
+    public void UserFunctionWithReturnExpression_ShouldReturnValue()
     {
         string source = @"
             func calc() {
@@ -317,6 +317,32 @@ public class InterpreterTests
                 print calc();
             }";
         AssertProgramOutput(source, Array.Empty<long>(), "20\n");
+    }
+
+    [Fact]
+    public void UserFunctionWithEmptyReturn_ShouldReturnZero()
+    {
+        string source = @"
+            func foo() {
+                return;
+            }
+            func main() {
+                print foo();
+            }";
+        AssertProgramOutput(source, Array.Empty<long>(), "0\n");
+    }
+
+    [Fact]
+    public void UserFunctionWithoutReturnAndNoExpressions_ShouldReturnZero()
+    {
+        string source = @"
+            func foo() {
+                int x = 5;
+            }
+            func main() {
+                print foo();
+            }";
+        AssertProgramOutput(source, Array.Empty<long>(), "0\n");
     }
 
     [Fact]

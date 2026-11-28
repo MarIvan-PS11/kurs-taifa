@@ -11,7 +11,7 @@ using MiniSharp.Lexer;
 /// </summary>
 public sealed class AstEvaluator : IAstVisitor
 {
-    private readonly Stack<Dictionary<string, long>> _scopes = new();
+    private Stack<Dictionary<string, long>> _scopes = new();
     private readonly Dictionary<string, FunctionDeclaration> _functions = new();
     private readonly IEnvironment _env;
     private long _lastExpressionValue;
@@ -170,9 +170,28 @@ public sealed class AstEvaluator : IAstVisitor
     /// <inheritdoc />
     public void Visit(CallExpression node)
     {
-        if (node.FunctionName == "readInt")
+        if (BuiltinFunctionRegistry.TryGet(node.FunctionName, out int expectedArity))
         {
-            _lastExpressionValue = _env.ReadInt();
+            if (node.Arguments.Count != expectedArity)
+            {
+                throw new InterpreterException(
+                    $"Функция '{node.FunctionName}': неверное число аргументов", node.Position);
+            }
+
+            if (!BuiltinImplementations.TryGet(node.FunctionName, out Func<IEnvironment, IReadOnlyList<long>, long> impl))
+            {
+                throw new InvalidOperationException(
+                    $"Для встроенной функции '{node.FunctionName}' отсутствует реализация.");
+            }
+
+            long[] args = new long[node.Arguments.Count];
+            for (int i = 0; i < node.Arguments.Count; i++)
+            {
+                node.Arguments[i].Accept(this);
+                args[i] = _lastExpressionValue;
+            }
+
+            _lastExpressionValue = EvaluateChecked(() => impl(_env, args), node.Position);
             return;
         }
 
@@ -190,7 +209,10 @@ public sealed class AstEvaluator : IAstVisitor
                 argValues[i] = _lastExpressionValue;
             }
 
+            Stack<Dictionary<string, long>> previousScopes = _scopes;
+            _scopes = new Stack<Dictionary<string, long>>();
             EnterScope();
+
             try
             {
                 for (int i = 0; i < funcDecl.Parameters.Count; i++)
@@ -210,25 +232,13 @@ public sealed class AstEvaluator : IAstVisitor
             }
             finally
             {
-                ExitScope();
+                _scopes = previousScopes;
             }
 
             return;
         }
 
-        long[] args = new long[node.Arguments.Count];
-        for (int i = 0; i < node.Arguments.Count; i++)
-        {
-            node.Arguments[i].Accept(this);
-            args[i] = _lastExpressionValue;
-        }
-
-        if (!BuiltinImplementations.TryGet(node.FunctionName, out Func<IReadOnlyList<long>, long>? impl) || impl is null)
-        {
-            throw new InterpreterException($"Неизвестная функция '{node.FunctionName}'", node.Position);
-        }
-
-        _lastExpressionValue = EvaluateChecked(() => impl(args), node.Position);
+        throw new InterpreterException($"Неизвестная функция '{node.FunctionName}'", node.Position);
     }
 
     private void EnterScope() => _scopes.Push(new Dictionary<string, long>());
