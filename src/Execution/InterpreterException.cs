@@ -7,17 +7,11 @@ using MiniSharp.Lexer;
 /// <summary>
 /// Исключение, возникающее во время выполнения программы.
 /// </summary>
+#pragma warning disable RCS1194
 public sealed class InterpreterException : Exception
 {
     /// <summary>
-    /// Инициализирует новый экземпляр класса InterpreterException.
-    /// </summary>
-    public InterpreterException()
-    {
-    }
-
-    /// <summary>
-    /// Инициализирует новый экземпляр класса InterpreterException с указанным сообщением.
+    /// Инициализирует исключение с сообщением (используется для ошибок ввода-вывода, где нет позиции в коде).
     /// </summary>
     public InterpreterException(string message)
         : base(message)
@@ -25,24 +19,11 @@ public sealed class InterpreterException : Exception
     }
 
     /// <summary>
-    /// Инициализирует новый экземпляр класса InterpreterException с сообщением и внутренним исключением.
-    /// </summary>
-    public InterpreterException(string message, Exception innerException)
-        : base(message, innerException)
-    {
-    }
-
-    /// <summary>
-    /// Инициализирует новый экземпляр класса InterpreterException с сообщением и позицией.
+    /// Инициализирует исключение с сообщением и позицией в исходном коде.
     /// </summary>
     public InterpreterException(string message, SourcePosition position)
         : base($"{message} (строка {position.Line}, столбец {position.Column})")
     {
-        Position = position;
     }
-
-    /// <summary>
-    /// Позиция в коде, где произошла ошибка.
-    /// </summary>
-    public SourcePosition Position { get; } = new SourcePosition(0, 0);
 }
+#pragma warning restore RCS1194

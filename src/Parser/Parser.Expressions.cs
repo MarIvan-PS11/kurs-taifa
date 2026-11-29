@@ -20,19 +20,37 @@ public sealed partial class Parser
     /// </summary>
     private Expression ParseAssignment()
     {
+        int startPosition = _position;
+        bool startsWithIdentifier = CurrentToken().Type == TokenType.Identifier;
+
         Expression left = ParseAdditive();
 
         if (CurrentToken().Type == TokenType.Assign)
         {
-            if (left is not IdentifierExpression)
+            bool isBareIdentifier = startsWithIdentifier
+                && _position == startPosition + 1
+                && left is IdentifierExpression;
+
+            if (!isBareIdentifier)
             {
-                throw new ParserException("Левая часть присваивания должна быть идентификатором", CurrentToken());
+                throw new ParserException(
+                    "Левая часть присваивания должна быть идентификатором",
+                    CurrentToken());
             }
 
-            SourcePosition pos = new SourcePosition(CurrentToken().Line, CurrentToken().Column);
+            SourcePosition pos = new SourcePosition(
+                CurrentToken().Line,
+                CurrentToken().Column);
+
             Advance();
+
             Expression right = ParseAssignment();
-            return new BinaryExpression(left, BinaryOperator.Assign, right, pos);
+
+            return new BinaryExpression(
+                left,
+                BinaryOperator.Assign,
+                right,
+                pos);
         }
 
         return left;

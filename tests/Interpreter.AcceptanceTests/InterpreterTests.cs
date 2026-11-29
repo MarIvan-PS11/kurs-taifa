@@ -524,6 +524,30 @@ public class InterpreterTests
     }
 
     [Fact]
+    public void Assignment_ShouldBeRightAssociative()
+    {
+        string source = "func main() { int a = 0; int b = 0; int c = 0; a = b = c = 42; print a; print b; print c; }";
+
+        AssertProgramOutput(source, Array.Empty<long>(), "42\n42\n42\n");
+    }
+
+    [Fact]
+    public void AssignmentWithParenthesizedLeftSide_ShouldThrowParserException()
+    {
+        AssertProgramThrows<ParserException>(
+            "func main() { int x = 0; (x) = 10; }",
+            Array.Empty<long>());
+    }
+
+    [Fact]
+    public void AssignmentWithExpressionAsLeftSide_ShouldThrowParserException()
+    {
+        AssertProgramThrows<ParserException>(
+            "func main() { int x = 0; (x + 1) = 10; }",
+            Array.Empty<long>());
+    }
+
+    [Fact]
     public void UndeclaredVariable_ShouldThrowInterpreterException()
     {
         InterpreterException ex = AssertProgramThrows<InterpreterException>("func main() { print y; }", Array.Empty<long>());

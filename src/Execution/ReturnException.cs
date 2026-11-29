@@ -5,31 +5,9 @@ using System;
 /// <summary>
 /// Исключение, используемое для немедленного возврата значения из функции.
 /// </summary>
+#pragma warning disable RCS1194
 public sealed class ReturnException : Exception
 {
-    /// <summary>
-    /// Инициализирует новый экземпляр класса ReturnException.
-    /// </summary>
-    public ReturnException()
-    {
-    }
-
-    /// <summary>
-    /// Инициализирует новый экземпляр класса ReturnException с указанным сообщением.
-    /// </summary>
-    public ReturnException(string message)
-        : base(message)
-    {
-    }
-
-    /// <summary>
-    /// Инициализирует новый экземпляр класса ReturnException с сообщением и внутренним исключением.
-    /// </summary>
-    public ReturnException(string message, Exception innerException)
-        : base(message, innerException)
-    {
-    }
-
     /// <summary>
     /// Инициализирует исключение с возвращаемым значением.
     /// </summary>
@@ -44,3 +22,4 @@ public sealed class ReturnException : Exception
     /// </summary>
     public long Value { get; }
 }
+#pragma warning restore RCS1194
