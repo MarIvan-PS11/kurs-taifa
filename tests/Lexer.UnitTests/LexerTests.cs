@@ -1,10 +1,9 @@
-using MiniSharp.Lexer;
-using Xunit;
-
 namespace MiniSharp.Lexer.UnitTests;
 
 using System;
 using System.Collections.Generic;
+
+using Xunit;
 
 /// <summary>
 /// Модульные тесты для лексического анализатора языка MiniSharp.
