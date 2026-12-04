@@ -12,7 +12,7 @@ public sealed class LexerException : Exception
     /// Инициализирует исключение с сообщением и позицией.
     /// </summary>
     public LexerException(string message, SourcePosition position)
-        : base($"{message} (строка {position.Line}, столбец {position.Column})")
+        : base($"{message} {position}")
     {
     }
 }

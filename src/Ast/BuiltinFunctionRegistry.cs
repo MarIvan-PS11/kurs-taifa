@@ -2,6 +2,8 @@ namespace MiniSharp.Ast;
 
 using System.Collections.Generic;
 
+using MiniSharp.Lexer;
+
 /// <summary>
 /// Единый реестр встроенных функций, содержащий их имена и арность.
 /// Является единственным источником истины для синтаксического анализатора и интерпретатора.
@@ -11,7 +13,6 @@ public static class BuiltinFunctionRegistry
     /// <summary>
     /// Имена встроенных функций как константы для предотвращения дублирования строковых литералов.
     /// </summary>
-    public const string ReadIntName = "readInt";
     public const string AbsName = "abs";
     public const string SqrName = "sqr";
     public const string MinName = "min";
@@ -19,7 +20,7 @@ public static class BuiltinFunctionRegistry
 
     private static readonly Dictionary<string, int> Functions = new()
     {
-        { ReadIntName, 0 },
+        { Keywords.ReadInt, 0 },
         { AbsName, 1 },
         { SqrName, 1 },
         { MinName, 2 },

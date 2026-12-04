@@ -14,7 +14,7 @@ public sealed class ParserException : Exception
     /// Инициализирует исключение с сообщением и позицией токена.
     /// </summary>
     public ParserException(string message, Token token)
-        : base($"{message} (строка {token.Line}, столбец {token.Column})")
+        : base($"{message} {new SourcePosition(token.Line, token.Column)}")
     {
     }
 }

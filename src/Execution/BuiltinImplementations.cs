@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 
 using MiniSharp.Ast;
+using MiniSharp.Lexer;
 
 /// <summary>
 /// Реализации встроенных функций. Связана с BuiltinFunctionRegistry.
@@ -12,7 +13,7 @@ internal static class BuiltinImplementations
 {
     private static readonly Dictionary<string, Func<IEnvironment, IReadOnlyList<long>, long>> Implementations = new()
     {
-        { BuiltinFunctionRegistry.ReadIntName, (env, args) => env.ReadInt() },
+        { Keywords.ReadInt, (env, args) => env.ReadInt() },
         { BuiltinFunctionRegistry.AbsName, (env, args) => checked(Math.Abs(args[0])) },
         { BuiltinFunctionRegistry.SqrName, (env, args) => checked(args[0] * args[0]) },
         { BuiltinFunctionRegistry.MinName, (env, args) => Math.Min(args[0], args[1]) },

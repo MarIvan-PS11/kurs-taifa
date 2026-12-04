@@ -103,7 +103,7 @@ public sealed partial class Parser
         {
             SourcePosition pos = new SourcePosition(CurrentToken().Line, CurrentToken().Column);
             Advance();
-            if (CurrentToken().Type == TokenType.IntegerLiteral && CurrentToken().Lexeme == IntegerLimits.MaxLiteralMagnitudeLexeme)
+            if (CurrentToken().Type == TokenType.IntegerLiteral && CurrentToken().IntegerMagnitude == IntegerLimits.MaxLiteralMagnitude)
             {
                 Advance();
                 return new IntegerLiteralExpression(long.MinValue, pos);
@@ -125,13 +125,13 @@ public sealed partial class Parser
 
         if (token.Type == TokenType.IntegerLiteral)
         {
-            if (token.Lexeme == IntegerLimits.MaxLiteralMagnitudeLexeme)
+            if (token.IntegerMagnitude > long.MaxValue)
             {
                 throw new ParserException("Положительный целочисленный литерал выходит за диапазон 64-битного знакового целого", token);
             }
 
             Advance();
-            return new IntegerLiteralExpression(checked((long)ulong.Parse(token.Lexeme)), new SourcePosition(token.Line, token.Column));
+            return new IntegerLiteralExpression((long)token.IntegerMagnitude, new SourcePosition(token.Line, token.Column));
         }
 
         if (token.Type == TokenType.ReadInt)
@@ -141,7 +141,7 @@ public sealed partial class Parser
             Consume(TokenType.LeftParen);
             Consume(TokenType.RightParen);
 
-            return new CallExpression(BuiltinFunctionRegistry.ReadIntName, new List<Expression>(), pos);
+            return new CallExpression(Keywords.ReadInt, new List<Expression>(), pos);
         }
 
         if (token.Type == TokenType.Identifier)

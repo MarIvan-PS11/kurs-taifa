@@ -21,8 +21,8 @@ public sealed class InterpreterException : Exception
     /// <summary>
     /// Инициализирует исключение с сообщением и позицией в исходном коде.
     /// </summary>
-    public InterpreterException(string message, SourcePosition position)
-        : base($"{message} (строка {position.Line}, столбец {position.Column})")
+    public InterpreterException(string message, SourcePosition position, Exception? innerException = null)
+        : base($"{message} {position}", innerException)
     {
     }
 }

@@ -35,13 +35,7 @@ public sealed class AstEvaluator : IAstVisitor
             _functions[func.Name] = func;
         }
 
-        try
-        {
-            program.Accept(this);
-        }
-        catch (ReturnException)
-        {
-        }
+        program.Accept(this);
     }
 
     /// <inheritdoc />
@@ -50,7 +44,15 @@ public sealed class AstEvaluator : IAstVisitor
     /// <inheritdoc />
     public void Visit(FunctionDeclaration node)
     {
-        node.Body.Accept(this);
+        try
+        {
+            node.Body.Accept(this);
+            _lastExpressionValue = 0;
+        }
+        catch (ReturnException ex)
+        {
+            _lastExpressionValue = ex.Value;
+        }
     }
 
     /// <inheritdoc />
@@ -170,26 +172,9 @@ public sealed class AstEvaluator : IAstVisitor
     /// <inheritdoc />
     public void Visit(CallExpression node)
     {
-        if (BuiltinFunctionRegistry.TryGet(node.FunctionName, out int expectedArity))
+        if (BuiltinImplementations.TryGet(node.FunctionName, out Func<IEnvironment, IReadOnlyList<long>, long> impl))
         {
-            if (node.Arguments.Count != expectedArity)
-            {
-                throw new InterpreterException(
-                    $"Функция '{node.FunctionName}': неверное число аргументов", node.Position);
-            }
-
-            if (!BuiltinImplementations.TryGet(node.FunctionName, out Func<IEnvironment, IReadOnlyList<long>, long> impl))
-            {
-                throw new InvalidOperationException(
-                    $"Для встроенной функции '{node.FunctionName}' отсутствует реализация.");
-            }
-
-            long[] args = new long[node.Arguments.Count];
-            for (int i = 0; i < node.Arguments.Count; i++)
-            {
-                node.Arguments[i].Accept(this);
-                args[i] = _lastExpressionValue;
-            }
+            long[] args = EvaluateArguments(node.Arguments);
 
             _lastExpressionValue = EvaluateChecked(() => impl(_env, args), node.Position);
             return;
@@ -202,12 +187,7 @@ public sealed class AstEvaluator : IAstVisitor
                 throw new InterpreterException($"Функция '{node.FunctionName}': неверное число аргументов", node.Position);
             }
 
-            long[] argValues = new long[node.Arguments.Count];
-            for (int i = 0; i < node.Arguments.Count; i++)
-            {
-                node.Arguments[i].Accept(this);
-                argValues[i] = _lastExpressionValue;
-            }
+            long[] argValues = EvaluateArguments(node.Arguments);
 
             Stack<Dictionary<string, long>> previousScopes = _scopes;
             _scopes = new Stack<Dictionary<string, long>>();
@@ -220,15 +200,7 @@ public sealed class AstEvaluator : IAstVisitor
                     _scopes.Peek()[funcDecl.Parameters[i]] = argValues[i];
                 }
 
-                try
-                {
-                    funcDecl.Body.Accept(this);
-                    _lastExpressionValue = 0;
-                }
-                catch (ReturnException ex)
-                {
-                    _lastExpressionValue = ex.Value;
-                }
+                funcDecl.Accept(this);
             }
             finally
             {
@@ -239,6 +211,18 @@ public sealed class AstEvaluator : IAstVisitor
         }
 
         throw new InterpreterException($"Неизвестная функция '{node.FunctionName}'", node.Position);
+    }
+
+    private long[] EvaluateArguments(IReadOnlyList<Expression> arguments)
+    {
+        long[] values = new long[arguments.Count];
+        for (int i = 0; i < arguments.Count; i++)
+        {
+            arguments[i].Accept(this);
+            values[i] = _lastExpressionValue;
+        }
+
+        return values;
     }
 
     private void EnterScope() => _scopes.Push(new Dictionary<string, long>());
@@ -291,7 +275,7 @@ public sealed class AstEvaluator : IAstVisitor
         }
         catch (OverflowException ex)
         {
-            throw new InterpreterException($"Арифметическое переполнение: {ex.Message}", position);
+            throw new InterpreterException("Арифметическое переполнение", position, ex);
         }
     }
 }

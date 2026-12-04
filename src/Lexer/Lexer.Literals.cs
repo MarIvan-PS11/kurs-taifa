@@ -28,7 +28,7 @@ public partial class Lexer
                 new SourcePosition(startLine, startColumn));
         }
 
-        return new Token(TokenType.IntegerLiteral, lexeme, startLine, startColumn);
+        return new Token(TokenType.IntegerLiteral, lexeme, startLine, startColumn) { IntegerMagnitude = value };
     }
 
     private Token ReadString(int startLine, int startColumn)

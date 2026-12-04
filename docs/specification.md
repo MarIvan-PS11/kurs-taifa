@@ -102,10 +102,6 @@ variable_declaration = "int", identifier, "=", expression, ";" ;
 (* Выражения с учетом приоритета и ассоциативности *)
 expression = assignment_expression ;
 
-(* Присваивание: правоассоциативно, позволяет конструкцию вида a = b = 5 *)
-assignment_expression = additive_expression 
-                      | identifier, "=", assignment_expression ;
-
 (* Сложение и вычитание: левоассоциативно *)
 additive_expression = multiplicative_expression, { ( "+" | "-" ), multiplicative_expression } ;
 
@@ -115,11 +111,13 @@ multiplicative_expression = unary_expression, { ( "*" | "/" ), unary_expression 
 (* Унарный минус: правоассоциативно *)
 unary_expression = ( "-", unary_expression ) | primary_expression ;
 
-(* Первичное выражение *)
+(* Выражение присваивания: сначала разбираем аддитивное, затем опционально проверяем присваивание *)
+assignment_expression = additive_expression, [ "=", assignment_expression ] ;
+
+(* Первичное выражение*)
 primary_expression = integer_literal
                    | "readInt", "(", ")"
-                   | identifier, "(", [ argument_list ], ")"
-                   | identifier
+                   | identifier, [ "(", [ argument_list ], ")" ]
                    | "(", expression, ")" ;
 
 (* Аргументы вызова функции *)

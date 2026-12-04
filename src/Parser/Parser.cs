@@ -47,7 +47,7 @@ public sealed partial class Parser
         BlockStatement body = ParseBlock();
         Consume(TokenType.Eof);
 
-        FunctionDeclaration mainFunc = new FunctionDeclaration("main", new List<string>(), body, startPos);
+        FunctionDeclaration mainFunc = new FunctionDeclaration(Keywords.Main, new List<string>(), body, startPos);
         return new ProgramNode(functions, mainFunc, startPos);
     }
 

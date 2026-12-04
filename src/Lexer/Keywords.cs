@@ -7,16 +7,22 @@ using System.Collections.Generic;
 /// </summary>
 public static class Keywords
 {
+    /// <summary>Имя точки входа.</summary>
+    public const string Main = "main";
+
+    /// <summary>Имя функции ввода целого числа.</summary>
+    public const string ReadInt = "readInt";
+
     /// <summary>
     /// Словарь соответствий между строковым представлением ключевого слова и его типом токена.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, TokenType> Map = new Dictionary<string, TokenType>
     {
         { "func", TokenType.Func },
-        { "main", TokenType.Main },
+        { Main, TokenType.Main },
         { "return", TokenType.Return },
         { "print", TokenType.Print },
-        { "readInt", TokenType.ReadInt },
+        { ReadInt, TokenType.ReadInt },
         { "int", TokenType.Int },
         { "let", TokenType.Let },
         { "if", TokenType.If },

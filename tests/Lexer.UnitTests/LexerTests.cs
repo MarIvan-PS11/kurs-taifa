@@ -11,6 +11,17 @@ using Xunit;
 /// </summary>
 public class LexerTests
 {
+    public static TheoryData<string, string> InvalidInputData => new()
+    {
+        { "\"unclosed string", "Незакрытая строковая константа" },
+        { "\"\\x\"", "Недопустимая escape-последовательность" },
+        { "@", "Неизвестный символ" },
+        { "a & b", "&&" },
+        { "a | b", "||" },
+        { "let переменная = 5;", "Неизвестный символ" },
+        { "\"hello\nworld\"", "запрещён перенос строки" },
+    };
+
     public static TheoryData<string, TokenType, string> SingleCharData => new()
     {
         { "+", TokenType.Plus, "+" },
@@ -316,59 +327,12 @@ public class LexerTests
         Assert.Equal(TokenType.Eof, tokens[4].Type);
     }
 
-    [Fact]
-    public void UnterminatedString_ShouldThrowLexerException()
+    [Theory]
+    [MemberData(nameof(InvalidInputData))]
+    public void InvalidInput_ShouldThrowLexerException(string source, string message)
     {
-        Lexer lexer = new Lexer("\"unclosed string");
+        Lexer lexer = new Lexer(source);
         LexerException exception = Assert.Throws<LexerException>((Action)(() => lexer.Tokenize()));
-        Assert.Contains("Незакрытая строковая константа", exception.Message);
-    }
-
-    [Fact]
-    public void InvalidEscapeSequence_ShouldThrowLexerException()
-    {
-        Lexer lexer = new Lexer("\"\\x\"");
-        LexerException exception = Assert.Throws<LexerException>((Action)(() => lexer.Tokenize()));
-        Assert.Contains("Недопустимая escape-последовательность", exception.Message);
-    }
-
-    [Fact]
-    public void UnknownCharacter_ShouldThrowLexerException()
-    {
-        Lexer lexer = new Lexer("@");
-        LexerException exception = Assert.Throws<LexerException>((Action)(() => lexer.Tokenize()));
-        Assert.Contains("Неизвестный символ", exception.Message);
-    }
-
-    [Fact]
-    public void SingleAmpersand_ShouldThrowLexerException()
-    {
-        Lexer lexer = new Lexer("a & b");
-        LexerException exception = Assert.Throws<LexerException>((Action)(() => lexer.Tokenize()));
-        Assert.Contains("&&", exception.Message);
-    }
-
-    [Fact]
-    public void SinglePipe_ShouldThrowLexerException()
-    {
-        Lexer lexer = new Lexer("a | b");
-        LexerException exception = Assert.Throws<LexerException>((Action)(() => lexer.Tokenize()));
-        Assert.Contains("||", exception.Message);
-    }
-
-    [Fact]
-    public void NonAsciiIdentifier_ShouldThrowLexerException()
-    {
-        Lexer lexer = new Lexer("let переменная = 5;");
-        LexerException exception = Assert.Throws<LexerException>((Action)(() => lexer.Tokenize()));
-        Assert.Contains("Неизвестный символ", exception.Message);
-    }
-
-    [Fact]
-    public void StringWithRealNewline_ShouldThrowLexerException()
-    {
-        Lexer lexer = new Lexer("\"hello\nworld\"");
-        LexerException exception = Assert.Throws<LexerException>((Action)(() => lexer.Tokenize()));
-        Assert.Contains("запрещён перенос строки", exception.Message);
+        Assert.Contains(message, exception.Message);
     }
 }

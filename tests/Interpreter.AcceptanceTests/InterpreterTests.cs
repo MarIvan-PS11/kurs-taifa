@@ -13,6 +13,35 @@ using Xunit;
 /// </summary>
 public class InterpreterTests
 {
+    public static TheoryData<string> MinLongLiterals => new()
+    {
+        { "9223372036854775808" },
+        { "009223372036854775808" },
+    };
+
+    public static TheoryData<string> InvalidProgramData => new()
+    {
+        { "main() { print 1; }" },
+        { "func foo() { print 1; }" },
+        { "func main() { print 42 }" },
+        { "func main() { print (10 + 5; }" },
+        { "func main() { print ; }" },
+    };
+
+    public static TheoryData<string> ArithmeticOverflowData => new()
+    {
+        { "func main() { print 9223372036854775807 + 1; }" },
+        { "func main() { print 9223372036854775807 * 2; }" },
+        { "func main() { print -(-9223372036854775808); }" },
+        { "func main() { print -9223372036854775808 / -1; }" },
+    };
+
+    public static TheoryData<string, int> InvalidBuiltinArityData => new()
+    {
+        { "func main() { print abs(1, 2); }", 1 },
+        { "func main() { print min(1); }", 2 },
+    };
+
     public static TheoryData<string, string> ArithmeticData => new()
     {
         { "func main() { print 0; }", "0\n" },
@@ -108,10 +137,11 @@ public class InterpreterTests
         AssertProgramOutput("func main() { print 9223372036854775807; }", Array.Empty<long>(), "9223372036854775807\n");
     }
 
-    [Fact]
-    public void MinLongValue_ShouldBeParsedAndPrinted()
+    [Theory]
+    [MemberData(nameof(MinLongLiterals))]
+    public void MinLongValue_ShouldBeParsedAndPrinted(string literal)
     {
-        AssertProgramOutput("func main() { print -9223372036854775808; }", Array.Empty<long>(), "-9223372036854775808\n");
+        AssertProgramOutput("func main() { print -" + literal + "; }", Array.Empty<long>(), "-9223372036854775808\n");
     }
 
     [Fact]
@@ -134,34 +164,11 @@ public class InterpreterTests
         Assert.Contains("Неизвестная функция 'readint'", ex.Message);
     }
 
-    [Fact]
-    public void MissingFuncKeyword_ShouldThrowParserException()
+    [Theory]
+    [MemberData(nameof(InvalidProgramData))]
+    public void InvalidProgram_ShouldThrowParserException(string source)
     {
-        AssertProgramThrows<ParserException>("main() { print 1; }", Array.Empty<long>());
-    }
-
-    [Fact]
-    public void MissingMainKeyword_ShouldThrowParserException()
-    {
-        AssertProgramThrows<ParserException>("func foo() { print 1; }", Array.Empty<long>());
-    }
-
-    [Fact]
-    public void MissingSemicolon_ShouldThrowParserException()
-    {
-        AssertProgramThrows<ParserException>("func main() { print 42 }", Array.Empty<long>());
-    }
-
-    [Fact]
-    public void MismatchedParentheses_ShouldThrowParserException()
-    {
-        AssertProgramThrows<ParserException>("func main() { print (10 + 5; }", Array.Empty<long>());
-    }
-
-    [Fact]
-    public void UnexpectedToken_ShouldThrowParserException()
-    {
-        AssertProgramThrows<ParserException>("func main() { print ; }", Array.Empty<long>());
+        AssertProgramThrows<ParserException>(source, Array.Empty<long>());
     }
 
     [Fact]
@@ -171,25 +178,13 @@ public class InterpreterTests
         Assert.Contains("Деление на ноль", ex.Message);
     }
 
-    [Fact]
-    public void OverflowOnAddition_ShouldThrowInterpreterException()
+    [Theory]
+    [MemberData(nameof(ArithmeticOverflowData))]
+    public void ArithmeticOverflow_ShouldPreserveCause(string source)
     {
-        InterpreterException ex = AssertProgramThrows<InterpreterException>("func main() { print 9223372036854775807 + 1; }", Array.Empty<long>());
-        Assert.Contains("Арифметическое переполнение", ex.Message);
-    }
-
-    [Fact]
-    public void OverflowOnMultiplication_ShouldThrowInterpreterException()
-    {
-        InterpreterException ex = AssertProgramThrows<InterpreterException>("func main() { print 9223372036854775807 * 2; }", Array.Empty<long>());
-        Assert.Contains("Арифметическое переполнение", ex.Message);
-    }
-
-    [Fact]
-    public void OverflowOnUnaryMinus_ShouldThrowInterpreterException()
-    {
-        InterpreterException ex = AssertProgramThrows<InterpreterException>("func main() { print -(-9223372036854775808); }", Array.Empty<long>());
-        Assert.Contains("Арифметическое переполнение", ex.Message);
+        InterpreterException ex = AssertProgramThrows<InterpreterException>(source, Array.Empty<long>());
+        Assert.StartsWith("Арифметическое переполнение (строка", ex.Message);
+        Assert.IsType<OverflowException>(ex.InnerException);
     }
 
     [Fact]
@@ -199,18 +194,12 @@ public class InterpreterTests
         Assert.Contains("Неизвестная функция 'foo'", ex.Message);
     }
 
-    [Fact]
-    public void TooManyArguments_ShouldThrowParserException()
+    [Theory]
+    [MemberData(nameof(InvalidBuiltinArityData))]
+    public void InvalidBuiltinArity_ShouldThrowParserException(string source, int arity)
     {
-        ParserException ex = AssertProgramThrows<ParserException>("func main() { print abs(1, 2); }", Array.Empty<long>());
-        Assert.Contains("Ожидаемое количество аргументов: 1", ex.Message);
-    }
-
-    [Fact]
-    public void TooFewArguments_ShouldThrowParserException()
-    {
-        ParserException ex = AssertProgramThrows<ParserException>("func main() { print min(1); }", Array.Empty<long>());
-        Assert.Contains("Ожидаемое количество аргументов: 2", ex.Message);
+        ParserException ex = AssertProgramThrows<ParserException>(source, Array.Empty<long>());
+        Assert.Contains($"Ожидаемое количество аргументов: {arity}", ex.Message);
     }
 
     [Fact]
@@ -232,13 +221,6 @@ public class InterpreterTests
     {
         LexerException ex = Assert.Throws<LexerException>(() => new Lexer("func main() { print 12abc; }").Tokenize());
         Assert.Contains("после цифры", ex.Message);
-    }
-
-    [Fact]
-    public void DivisionOverflowMinValueByMinusOne_ShouldThrowInterpreterException()
-    {
-        InterpreterException ex = AssertProgramThrows<InterpreterException>("func main() { print -9223372036854775808 / -1; }", Array.Empty<long>());
-        Assert.Contains("Арифметическое переполнение", ex.Message);
     }
 
     [Fact]
